@@ -46,7 +46,13 @@ router.get('/patreon/callback', async (req, res) => {
       .map(item => item.id);
     const hasAccess = adminIds.includes(identity.data.id) || entitledTierIds.some(id => tierIds.includes(id));
 
-    if (!hasAccess) return res.redirect(`${stratosUrl}?auth=denied`);
+    if (!hasAccess) {
+      console.warn(
+        `[auth] access denied: patreonId=${identity.data.id} entitledTierIds=[${entitledTierIds}] ` +
+        `configured tierIds=[${tierIds}] adminIds=[${adminIds}]`
+      );
+      return res.redirect(`${stratosUrl}?auth=denied`);
+    }
 
     const sessionToken = jwt.sign(
       { patreonId: identity.data.id },
