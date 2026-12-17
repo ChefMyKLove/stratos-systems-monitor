@@ -25,14 +25,20 @@ router.get('/patreon/callback', async (req, res) => {
         redirect_uri: redirectUri,
       }),
     });
-    if (!tokenRes.ok) throw new Error(`Patreon token exchange failed: ${tokenRes.status}`);
+    if (!tokenRes.ok) {
+      const detail = (await tokenRes.text().catch(() => '')).slice(0, 300);
+      throw new Error(`Patreon token exchange failed: ${tokenRes.status} ${detail} (redirect_uri sent: ${redirectUri})`);
+    }
     const { access_token } = await tokenRes.json();
 
     const identityRes = await fetch(
       'https://www.patreon.com/api/oauth2/v2/identity?include=memberships.currently_entitled_tiers',
       { headers: { Authorization: `Bearer ${access_token}` } }
     );
-    if (!identityRes.ok) throw new Error(`Patreon identity lookup failed: ${identityRes.status}`);
+    if (!identityRes.ok) {
+      const detail = (await identityRes.text().catch(() => '')).slice(0, 300);
+      throw new Error(`Patreon identity lookup failed: ${identityRes.status} ${detail}`);
+    }
     const identity = await identityRes.json();
 
     const entitledTierIds = (identity.included || [])
